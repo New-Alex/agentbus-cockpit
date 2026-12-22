@@ -90,10 +90,13 @@ function itemInterrupts(l: string): boolean {
   return !!m && !blank(m[4] ?? '') && (!/\d/.test(m[2]) || parseInt(m[2], 10) === 1);
 }
 
-// True when the line begins a block other than a paragraph, so it ends one.
+// A new block can end a paragraph or a table, even when it contains a pipe.
+function startsBlock(l: string): boolean {
+  return FENCE.test(l) || HEADING.test(l) || RULE.test(l) || QUOTE.test(l) || itemInterrupts(l);
+}
+
 function interrupts(lines: string[], i: number): boolean {
-  const l = lines[i];
-  return FENCE.test(l) || HEADING.test(l) || RULE.test(l) || QUOTE.test(l) || itemInterrupts(l) || tableStarts(lines, i);
+  return startsBlock(lines[i]) || tableStarts(lines, i);
 }
 
 // How deep quotes and lists nest before the rest is shown as text: a reply
@@ -214,7 +217,8 @@ function parseBlocks(src: string, depth = 0): Block[] {
       });
       i += 2;
       const rows: string[][] = [];
-      while (i < lines.length && !blank(lines[i]) && lines[i].includes('|')) {
+      // Any list item ends a table, whatever its number: step 2 may follow one.
+      while (i < lines.length && !blank(lines[i]) && lines[i].includes('|') && !startsBlock(lines[i]) && !ITEM.test(lines[i])) {
         const row = cells(lines[i]).slice(0, head.length);
         while (row.length < head.length) row.push('');
         rows.push(row);
