@@ -19,7 +19,7 @@ type Block =
 
 type Align = 'left' | 'center' | 'right' | undefined;
 
-const FENCE = /^([ \t]*)(`{3,}|~{3,})[ \t]*([^\s`]*)[^`]*$/;
+const FENCE = /^([ \t]*)(`{3,}|~{3,})(?=[^`]*$)[ \t]*([^\s`]*)/;
 const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^ {0,3}> ?(.*)$/;
@@ -93,6 +93,12 @@ function itemInterrupts(l: string): boolean {
 // A new block can end a paragraph or a table, even when it contains a pipe.
 function startsBlock(l: string): boolean {
   return FENCE.test(l) || HEADING.test(l) || RULE.test(l) || QUOTE.test(l) || itemInterrupts(l);
+}
+
+// Any list item ends a table, whatever its number: step 2 may follow one. A
+// line indented four or more stays a row, so its cells are never lost.
+function endsTable(l: string): boolean {
+  return indentOf(l) < 4 && (startsBlock(l) || ITEM.test(l));
 }
 
 function interrupts(lines: string[], i: number): boolean {
@@ -217,8 +223,7 @@ function parseBlocks(src: string, depth = 0): Block[] {
       });
       i += 2;
       const rows: string[][] = [];
-      // Any list item ends a table, whatever its number: step 2 may follow one.
-      while (i < lines.length && !blank(lines[i]) && lines[i].includes('|') && !startsBlock(lines[i]) && !ITEM.test(lines[i])) {
+      while (i < lines.length && !blank(lines[i]) && lines[i].includes('|') && !endsTable(lines[i])) {
         const row = cells(lines[i]).slice(0, head.length);
         while (row.length < head.length) row.push('');
         rows.push(row);

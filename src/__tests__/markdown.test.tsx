@@ -48,6 +48,14 @@ describe('Markdown: the agent reply in the chat', () => {
     }
   });
 
+  it('keeps a row that only looks like a code block in its table', async () => {
+    for (const row of ['```x``` | keep', '    ~~~ | keep']) {
+      const r = await md('H | V\n--- | ---\n' + row + '\nnext | row');
+      expect([...r.container.querySelectorAll('tbody td:last-child')].map((c) => c.textContent)).toEqual(['keep', 'row']);
+      r.unmount();
+    }
+  });
+
   it('renders a GitHub table with its alignment, and a row short of cells is filled', async () => {
     const r = await md('| Name | Cost | Note |\n|:-----|-----:|:----:|\n| `a` | 1 | **x** |\n| b \\| c | 2 |\n\nafter');
     const table = r.container.querySelector('.md-table > table')!;
